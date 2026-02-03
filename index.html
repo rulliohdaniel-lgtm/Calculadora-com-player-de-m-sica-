@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sci-Calc Ultra & Auto-Player</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --panel-bg: #121212;
+            --btn-gray: #1f1f1f;
+            --btn-num: #2d2d2d;
+            --accent-green: #2ecc71;
+            --accent-blue: #3498db;
+            --text-main: #ffffff;
+            --text-dim: #888;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            width: 95%;
+            max-width: 480px;
+            background: var(--panel-bg);
+            border-radius: 40px;
+            padding: 20px;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.9);
+        }
+
+        /* Player Estilo Playlist */
+        .music-widget {
+            background: linear-gradient(145deg, #1a1a1a, #0a0a0a);
+            border-radius: 30px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .track-info { display: flex; align-items: center; gap: 15px; margin-bottom: 15px; }
+        .album-cover { 
+            width: 55px; height: 55px; background: var(--accent-blue); 
+            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            font-size: 24px; box-shadow: 0 4px 12px rgba(52, 152, 219, 0.4);
+        }
+
+        .details { flex: 1; overflow: hidden; }
+        .details h4 { margin: 0; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .details p { margin: 4px 0; font-size: 0.75rem; color: var(--text-dim); }
+
+        .progress-bar {
+            width: 100%; height: 6px; background: #333; border-radius: 3px;
+            margin: 15px 0; cursor: pointer; overflow: hidden;
+        }
+        #progress { width: 0%; height: 100%; background: var(--accent-blue); }
+
+        .controls { display: flex; justify-content: center; align-items: center; gap: 25px; }
+        .c-btn { background: none; border: none; color: white; cursor: pointer; font-size: 1.2rem; transition: 0.2s; }
+        .play-main { 
+            width: 50px; height: 50px; background: white; color: black; 
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        }
+
+        /* Calculadora */
+        .display { text-align: right; padding: 20px 10px; margin-bottom: 10px; }
+        #res { font-size: 3.2rem; background: none; border: none; color: white; width: 100%; text-align: right; outline: none; }
+
+        .grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+        .btn {
+            aspect-ratio: 1/1; border: none; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: white; background: var(--btn-num); font-size: 0.95rem; cursor: pointer;
+        }
+        .btn:active { opacity: 0.6; transform: scale(0.9); }
+        .sci { background: var(--btn-gray); color: #aaa; font-size: 0.8rem; }
+        .op { color: var(--accent-green); background: var(--btn-gray); font-size: 1.1rem; }
+        .eq { background: var(--accent-green); }
+        .del { color: #e74c3c; background: var(--btn-gray); font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="music-widget">
+        <div class="track-info">
+            <div class="album-cover" id="cover">🎵</div>
+            <div class="details">
+                <h4 id="t-title">Playlist Vazia</h4>
+                <p id="t-artist">Toque no ícone para carregar</p>
+            </div>
+            <label style="cursor: pointer;" title="Sincronizar músicas">
+                <input type="file" id="loader" multiple accept="audio/*" style="display:none">
+                <span style="font-size: 1.5rem;">📁</span>
+            </label>
+        </div>
+        <div class="progress-bar" id="p-bar"><div id="progress"></div></div>
+        <div class="controls">
+            <button class="c-btn" onclick="prev()">⏮</button>
+            <button class="c-btn play-main" onclick="playPause()" id="m-play">▶</button>
+            <button class="c-btn" onclick="next()">⏭</button>
+        </div>
+        <audio id="engine"></audio>
+    </div>
+
+    <div class="display">
+        <input type="text" id="res" readonly value="0">
+    </div>
+
+    <div class="grid">
+        <button class="btn sci" onclick="insert('**')">⇆</button>
+        <button class="btn sci">Rad</button>
+        <button class="btn sci" onclick="insert('Math.sqrt(')">√</button>
+        <button class="btn del" onclick="clearAll()">C</button>
+        <button class="btn sci" onclick="insert('(')">( )</button>
+        <button class="btn op" onclick="insert('%')">%</button>
+        <button class="btn del" onclick="backspace()">⌫</button>
+
+        <button class="btn sci" onclick="insert('Math.sin(')">sin</button>
+        <button class="btn sci" onclick="insert('Math.cos(')">cos</button>
+        <button class="btn sci" onclick="insert('Math.tan(')">tan</button>
+        <button class="btn" onclick="insert('7')">7</button>
+        <button class="btn" onclick="insert('8')">8</button>
+        <button class="btn" onclick="insert('9')">9</button>
+        <button class="btn op" onclick="insert('/')">÷</button>
+
+        <button class="btn sci" onclick="insert('Math.log(')">ln</button>
+        <button class="btn sci" onclick="insert('Math.log10(')">log</button>
+        <button class="btn sci" onclick="insert('1/')">1/x</button>
+        <button class="btn" onclick="insert('4')">4</button>
+        <button class="btn" onclick="insert('5')">5</button>
+        <button class="btn" onclick="insert('6')">6</button>
+        <button class="btn op" onclick="insert('*')">×</button>
+
+        <button class="btn sci" onclick="insert('Math.exp(')">eˣ</button>
+        <button class="btn sci" onclick="insert('**2')">x²</button>
+        <button class="btn sci" onclick="insert('**')">xʸ</button>
+        <button class="btn" onclick="insert('1')">1</button>
+        <button class="btn" onclick="insert('2')">2</button>
+        <button class="btn" onclick="insert('3')">3</button>
+        <button class="btn op" onclick="insert('-')">−</button>
+
+        <button class="btn sci" onclick="insert('Math.abs(')">|x|</button>
+        <button class="btn sci" onclick="insert('Math.PI')">π</button>
+        <button class="btn sci" onclick="insert('Math.E')">e</button>
+        <button class="btn" onclick="toggleSign()">+/-</button>
+        <button class="btn" onclick="insert('0')">0</button>
+        <button class="btn" onclick="insert('.')">,</button>
+        <button class="btn eq" onclick="solve()">=</button>
+    </div>
+</div>
+
+<script>
+    // --- LÓGICA CALCULADORA ---
+    const res = document.getElementById('res');
+    function insert(v) { (res.value === '0') ? res.value = v : res.value += v; }
+    function clearAll() { res.value = '0'; }
+    function backspace() { res.value = res.value.slice(0, -1) || '0'; }
+    function toggleSign() { res.value = res.value.startsWith('-') ? res.value.slice(1) : '-' + res.value; }
+    function solve() {
+        try { res.value = eval(res.value.replace('×','*').replace('÷','/')); }
+        catch { res.value = "Erro"; }
+    }
+
+    // --- LÓGICA PLAYER (PLAYLIST AUTOMÁTICA) ---
+    const audio = document.getElementById('engine');
+    const loader = document.getElementById('loader');
+    const playBtn = document.getElementById('m-play');
+    const progress = document.getElementById('progress');
+    let playlist = [];
+    let currentIdx = 0;
+
+    loader.onchange = (e) => {
+        playlist = Array.from(e.target.files);
+        if(playlist.length > 0) {
+            currentIdx = 0;
+            loadTrack(currentIdx);
+        }
+    };
+
+    function loadTrack(idx) {
+        const file = playlist[idx];
+        document.getElementById('t-title').innerText = file.name;
+        document.getElementById('t-artist').innerText = `Música ${idx + 1} de ${playlist.length}`;
+        audio.src = URL.createObjectURL(file);
+        audio.play();
+        playBtn.innerText = "⏸";
+    }
+
+    function playPause() {
+        if(!audio.src) return;
+        audio.paused ? (audio.play(), playBtn.innerText="⏸") : (audio.pause(), playBtn.innerText="▶");
+    }
+
+    function next() { if(playlist.length > 0) { currentIdx = (currentIdx + 1) % playlist.length; loadTrack(currentIdx); } }
+    function prev() { if(playlist.length > 0) { currentIdx = (currentIdx - 1 + playlist.length) % playlist.length; loadTrack(currentIdx); } }
+
+    audio.ontimeupdate = () => { progress.style.width = (audio.currentTime / audio.duration * 100) + "%"; };
+    document.getElementById('p-bar').onclick = (e) => {
+        const pct = e.offsetX / e.target.clientWidth;
+        audio.currentTime = pct * audio.duration;
+    };
+</script>
+</body>
+</html>
